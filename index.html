@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Arcade Snake</title>
+    <!-- Import a clean, readable font -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- DARK THEME NEON ARCADE STYLES --- */
+        :root {
+            /* Color Palette (Dark/Neon) */
+            --color-dark: #121212; /* Main Dark Background */
+            --color-medium-dark: #1e1e1e; /* Panel/Modal Background */
+            --color-text-light: #ffffff; /* General Light Text */
+            --color-neon-green: #39ff14; /* Snake/Main Neon Glow */
+            --color-accent-cyan: #00bcd4; /* Cyan Accent/Button Shadow */
+            --color-food: #FF5733; /* Bright Red/Orange Food */
+            --color-shadow-neon: rgba(57, 255, 20, 0.6); /* Neon Shadow */
+            
+            /* Typography */
+            --font-family-arcade: 'Press Start 2P', monospace;
+            --font-family-sans: system-ui, sans-serif;
+
+            /* Spacing */
+            --space-5m: 8px;
+            --space-md: 16px;
+            --space-lg: 24px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--color-dark); /* Dark BG */
+            color: var(--color-text-light); /* Light Text */
+            font-family: var(--font-family-sans);
+            padding: 20px;
+            /* Subtle background grid pattern */
+            background-image: radial-gradient(var(--color-medium-dark) 1px, transparent 0);
+            background-size: 40px 40px;
+        }
+
+        main {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        section {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-lg);
+            width: 95vw; 
+            max-width: 500px;
+            padding: 0;
+        }
+
+        /* Score Panel Styling */
+        section .infos {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            background: var(--color-medium-dark); /* Dark panel */
+            padding: var(--space-md);
+            border-radius: var(--space-5m);
+            border: 2px solid var(--color-neon-green);
+            box-shadow: 0 0 15px var(--color-shadow-neon);
+            flex-wrap: wrap; 
+        }
+
+        .info h3 {
+            font-size: 0.7rem;
+            color: var(--color-accent-cyan);
+            margin-bottom: 3px;
+            text-transform: uppercase;
+        }
+
+        .info span {
+            font-family: var(--font-family-arcade);
+            font-size: 1rem;
+            color: var(--color-neon-green);
+            text-shadow: 0 0 8px var(--color-shadow-neon);
+        }
+
+        /* Game Board Styling (Responsive) */
+        .board {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            background-color: #000000; /* Pure Black board */
+            border: 5px solid var(--color-neon-green);
+            border-radius: 8px;
+            box-shadow: 0 0 30px var(--color-shadow-neon), inset 0 0 10px rgba(57, 255, 20, 0.3);
+            display: grid;
+        }
+
+        .block {
+            border: 1px solid rgba(57, 255, 20, 0.05); /* Very subtle grid lines */
+            transition: background-color 0.1s;
+        }
+
+        /* Snake Styling */
+        .fill {
+            background-color: var(--color-neon-green);
+            border-radius: 4px;
+            box-shadow: 0 0 8px var(--color-shadow-neon); 
+        }
+
+        /* Food Styling */
+        .food {
+            background-color: var(--color-food);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--color-food);
+            animation: breathe 1s infinite alternate;
+        }
+
+        /* Button Styling */
+        .btn {
+            font-family: var(--font-family-arcade);
+            padding: 12px 25px;
+            border: none;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease-in-out;
+            color: var(--color-dark); /* Dark text on neon button */
+            background: var(--color-neon-green);
+            box-shadow: 0 5px 0 var(--color-accent-cyan), 0 0 20px var(--color-shadow-neon); /* 3D effect + glow */
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 var(--color-accent-cyan), 0 0 30px var(--color-shadow-neon);
+            background: #6eff3b;
+        }
+        
+        .btn:active {
+            transform: translateY(3px); 
+            box-shadow: 0 2px 0 var(--color-accent-cyan);
+        }
+
+        /* Modal Styling */
+        .modal {
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background-color: rgba(0, 0, 0, 0.9); /* Dark background for modal */
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal .start-Game,
+        .modal .game-over {
+            background: var(--color-medium-dark); /* Dark panel */
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            border: 3px solid var(--color-accent-cyan);
+            box-shadow: 0 0 40px var(--color-accent-cyan);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--space-lg);
+            animation: pulse 1.5s infinite alternate; /* Re-add pulse animation */
+            max-width: 90%;
+            color: var(--color-text-light);
+        }
+        
+        .modal .game-over {
+            display: none;
+        }
+
+        .modal h3 {
+            font-family: var(--font-family-arcade);
+            color: var(--color-neon-green);
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px var(--color-shadow-neon); /* Re-add neon text shadow */
+        }
+
+        /* Control Guide Styling */
+        .controls-guide {
+            margin-top: 10px;
+            padding: 15px;
+            border: 1px dashed var(--color-neon-green);
+            border-radius: 8px;
+            font-family: var(--font-family-arcade);
+            color: var(--color-accent-cyan);
+            font-size: 0.7rem;
+            text-shadow: 0 0 5px var(--color-accent-cyan);
+        }
+
+        .controls-guide p {
+            margin-bottom: 5px;
+        }
+
+        .controls-guide span {
+            color: var(--color-neon-green);
+            display: inline-block;
+            margin: 0 4px;
+        }
+
+        /* Keyframes (Re-add pulse keyframes) */
+        @keyframes breathe {
+            from { transform: scale(0.85); opacity: 0.8; }
+            to { transform: scale(1.0); opacity: 1; }
+        }
+        @keyframes pulse {
+            from { transform: scale(1); opacity: 1; box-shadow: 0 0 40px var(--color-accent-cyan); }
+            to { transform: scale(1.03); opacity: 0.95; box-shadow: 0 0 60px var(--color-accent-cyan); }
+        }
+
+
+        /* Responsive D-Pad Styling (for touch/mobile) */
+        .dpad-controls {
+            display: none;
+            grid-template-areas: ". up ." "left down right";
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            padding: 10px 0;
+        }
+        
+        @media (max-width: 600px) {
+            .dpad-controls {
+                display: grid;
+            }
+            #up-btn { grid-area: up; }
+            #down-btn { grid-area: down; }
+            #left-btn { grid-area: left; }
+            #right-btn { grid-area: right; }
+        }
+
+        .dpad-controls .btn {
+            background: var(--color-medium-dark);
+            color: var(--color-neon-green);
+            border: 2px solid var(--color-neon-green);
+            box-shadow: 0 4px 0 var(--color-accent-cyan);
+            font-size: 1.2rem;
+            padding: 10px;
+        }
+
+        .dpad-controls .btn:hover {
+            transform: translateY(-1px);
+        }
+        .dpad-controls .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 var(--color-accent-cyan);
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <section>
+            <!-- Score and Info Panel -->
+            <div class="infos">
+                <div class="info">
+                    <h3>High Score: <span id="high-score">0</span></h3>
+                </div>
+                <div class="info">
+                    <h3>Score: <span id="score">0</span></h3>
+                </div>
+                <div class="info">
+                    <h3>Time: <span id="time">00:00</span></h3>
+                </div>
+            </div>
+            
+            <!-- Game Board -->
+            <div class="board">
+                <!-- Game blocks will be generated here -->
+            </div>
+            
+            <!-- Mobile D-pad Controls -->
+            <div class="dpad-controls">
+                <button id="up-btn" class="btn" data-direction="up">▲</button>
+                <button id="left-btn" class="btn" data-direction="left">◀</button>
+                <button id="down-btn" class="btn" data-direction="down">▼</button>
+                <button id="right-btn" class="btn" data-direction="right">▶</button>
+            </div>
+        </section>
+        
+        <!-- Modal Overlays -->
+        <div class="modal">
+            <!-- Start Game Modal (Initial View) -->
+            <div class="start-Game">
+                <h3>Welcome to Snake</h3>
+                <p style="font-family: var(--font-family-sans); font-size: 0.9rem; margin-top: -10px;">The challenge awaits!</p>
+                
+                <!-- Controls Guide Section -->
+                <div class="controls-guide">
+                    <p>Controls:</p>
+                    <p>KEYBOARD: Use <span>Arrow Keys</span></p>
+                    <p>MOBILE: Use the <span>D-Pad</span> below</p>
+                    <p>Objective: Eat the <span>Food</span></p>
+                </div>
+
+                <button class="btn btn-Start">Start Game</button>
+            </div>
+            
+            <!-- Game Over Modal -->
+            <div class="game-over">
+                <h3>Game Over</h3>
+                <p style="font-family: var(--font-family-sans); font-size: 1rem;">Final Score: <span id="final-score" style="color:var(--color-neon-green); text-shadow:none;">0</span></p>
+                <button class="btn btn-reStart">Restart Game</button>
+            </div>
+        </div>
+    </main>
+    <script>
+        const board = document.querySelector(".board");
+        const startBtn = document.querySelector(".btn-Start")
+        const restartBtn = document.querySelector(".btn-reStart")
+        const modal = document.querySelector(".modal")
+        const startGameModal = document.querySelector(".start-Game")
+        const gameOverModal = document.querySelector(".game-over")
+        const finalScoreElement = document.querySelector("#final-score")
+
+        const highScoreElement = document.querySelector("#high-score")
+        const scoreElement = document.querySelector("#score")
+        const timeElement = document.querySelector("#time")
+
+        // Game Configuration
+        const blocksPerSide = 12; // Controls grid size, ensuring a square responsive grid
+
+        let highScore = localStorage.getItem("highScore") || 0
+        let score = 0
+        let totalSeconds = 0
+        
+        highScoreElement.textContent = highScore
+
+        const cols = blocksPerSide;
+        const rows = blocksPerSide;
+
+        // Apply grid template to CSS based on calculated cols/rows
+        board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+        board.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+        let intervalid = null;
+        let timerIntervalId = null;
+
+        const blocks = {}
+        let snake = [{ x: 5, y: 3 }] 
+        let food = { x: Math.floor(Math.random() * rows), y: Math.floor(Math.random() * cols) }
+
+        let direction = "right" 
+        let lastDirection = 'right'; // Used for anti-U-turn logic
+
+        // Generate the grid blocks
+        for (let row = 0; row < rows; row++) {
+            for (let col = 0; col < cols; col++) {
+                const block = document.createElement("div")
+                block.classList.add("block")
+                board.appendChild(block)
+                blocks[`${row}-${col}`] = block
+            }
+        }
+
+        // Function to format time as MM:SS with leading zeros
+        function formatTime(totalSeconds) {
+            const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+            const seconds = String(totalSeconds % 60).padStart(2, '0');
+            return `${minutes}:${seconds}`;
+        }
+
+        // Main game rendering and logic loop
+        function render() {
+            let head = null
+
+            // Calculate next head position
+            if (direction === "left") {
+                head = { x: snake[0].x, y: snake[0].y - 1 }
+            }
+            else if (direction === "right") {
+                head = { x: snake[0].x, y: snake[0].y + 1 }
+            }
+            else if (direction === "down") {
+                head = { x: snake[0].x + 1, y: snake[0].y }
+            }
+            else if (direction === "up") {
+                head = { x: snake[0].x - 1, y: snake[0].y }
+            }
+            
+            // 1. Collision Detection (Wall) - Game Over Condition
+            if (head.x < 0 || head.x >= rows || head.y < 0 || head.y >= cols) {
+                endGame();
+                return;
+            }
+
+            // NOTE: Self-collision logic is intentionally REMOVED/commented out here 
+            // as per your request, so the snake can overlap its own tail.
+
+            // Clear previous snake position and food
+            snake.forEach(segment => {
+                const blockKey = `${segment.x}-${segment.y}`;
+                if (blocks[blockKey]) {
+                    blocks[blockKey].classList.remove("fill")
+                }
+            })
+            const currentFoodKey = `${food.x}-${food.y}`;
+            if (blocks[currentFoodKey]) {
+                blocks[currentFoodKey].classList.remove("food")
+            }
+
+            // 2. Food Consume Logic
+            if (head.x === food.x && head.y === food.y) {
+                // Generate new food location
+                let newFood;
+                do {
+                    newFood = {
+                        x: Math.floor(Math.random() * rows), 
+                        y: Math.floor(Math.random() * cols)
+                    };
+                } while (snake.some(segment => segment.x === newFood.x && segment.y === newFood.y)); 
+                
+                food = newFood;
+                snake.unshift(head) // Snake grows
+
+                score += 10;
+                scoreElement.textContent = score
+
+                if (score > highScore) {
+                    highScore = score
+                    localStorage.setItem("highScore", highScore.toString())
+                    highScoreElement.textContent = highScore
+                }
+            } else {
+                // Normal move
+                snake.unshift(head)
+                snake.pop()
+            }
+
+            // 3. Render New State
+            // Re-render snake
+            snake.forEach((segment) => {
+                const blockKey = `${segment.x}-${segment.y}`;
+                if (blocks[blockKey]) {
+                     blocks[blockKey].classList.add("fill");
+                }
+            })
+            // Re-render food
+            const newFoodKey = `${food.x}-${food.y}`;
+            if (blocks[newFoodKey]) {
+                blocks[newFoodKey].classList.add("food")
+            }
+        }
+
+        function endGame() {
+            clearInterval(intervalid);
+            clearInterval(timerIntervalId);
+            finalScoreElement.textContent = score;
+            modal.style.display = "flex";
+            startGameModal.style.display = "none";
+            gameOverModal.style.display = "flex";
+        }
+
+        // Timer function
+        function startTimer() {
+            totalSeconds = 0;
+            timeElement.textContent = formatTime(totalSeconds);
+            timerIntervalId = setInterval(() => {
+                totalSeconds += 1;
+                timeElement.textContent = formatTime(totalSeconds);
+            }, 1000);
+        }
+
+        // Event listeners for starting and restarting
+        startBtn.addEventListener("click", () => {
+            modal.style.display = "none"
+            startGameModal.style.display = "none"
+            startTimer();
+            // Game speed set to 180ms
+            intervalid = setInterval(() => { render() }, 180); 
+        })
+
+        restartBtn.addEventListener("click", reStartGame)
+
+        function reStartGame() {
+            // Clear all elements
+            const allBlocks = Object.values(blocks);
+            allBlocks.forEach(block => {
+                block.classList.remove("fill", "food");
+            });
+
+            // Reset state variables
+            direction = "right"
+            lastDirection = "right";
+            score = 0;
+            totalSeconds = 0;
+
+            scoreElement.textContent = score;
+            timeElement.textContent = formatTime(totalSeconds);
+            highScoreElement.textContent = highScore; 
+
+            modal.style.display = "none";
+            gameOverModal.style.display = "none";
+            
+            // Re-initialize snake and food
+            snake = [{ x: 5, y: 3 }];
+            food = { x: Math.floor(Math.random() * rows), y: Math.floor(Math.random() * cols) };
+
+            // Start game
+            startTimer();
+            intervalid = setInterval(() => { render() }, 180);
+        }
+
+        // Keyboard control with anti-U-turn logic
+        addEventListener("keydown", (event) => {
+            let newDirection = direction;
+            if (event.key === "ArrowUp" && lastDirection !== "down") {
+                newDirection = "up";
+            } else if (event.key === "ArrowDown" && lastDirection !== "up") {
+                newDirection = "down";
+            } else if (event.key === "ArrowRight" && lastDirection !== "left") {
+                newDirection = "right";
+            } else if (event.key === "ArrowLeft" && lastDirection !== "right") {
+                newDirection = "left";
+            }
+            
+            if (newDirection !== direction) {
+                direction = newDirection;
+                lastDirection = newDirection;
+            }
+        });
+
+        // Touch/D-pad controls
+        document.querySelectorAll('.dpad-controls .btn').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const newDir = e.target.getAttribute('data-direction');
+                let validChange = false;
+
+                if (newDir === "up" && lastDirection !== "down") validChange = true;
+                else if (newDir === "down" && lastDirection !== "up") validChange = true;
+                else if (newDir === "right" && lastDirection !== "left") validChange = true;
+                else if (newDir === "left" && lastDirection !== "right") validChange = true;
+
+                if (validChange) {
+                    direction = newDir;
+                    lastDirection = newDir;
+                }
+            });
+        });
+
+        // Initial setup to show start modal
+        window.onload = () => {
+             modal.style.display = "flex";
+             startGameModal.style.display = "flex";
+             gameOverModal.style.display = "none";
+        };
+
+    </script>
+</body>
+</html>
